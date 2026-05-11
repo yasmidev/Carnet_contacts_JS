@@ -71,10 +71,11 @@ async function chargerContacts() {
     try {
         let res = await fetch(API_URL);
         if (!res.ok) throw new Error("Erreur serveur");
-
         let contacts = await res.json();
 
-        afficherContacts(contacts);
+        listeContacts = "";
+        listeContacts.forEach(contact => afficherContacts(contact));
+
         status.textContent = "Contacts chargés.";
 
     } catch (error) {
@@ -83,7 +84,7 @@ async function chargerContacts() {
 }
 
 // ══════════════════════════════════════════════════════
-// ÉTAPE 3 — Construire le HTML d'un contact
+// ÉTAPE 3 — Construire le HTML d'un contact🎀
 // Créer une fonction afficherContact(contact)
 // Créer un div pour représenter le contact
 // Ajouter le nom, prénom, téléphone, email et catégorie
@@ -94,15 +95,9 @@ async function chargerContacts() {
 // ══════════════════════════════════════════════════════
 
 async function afficherContacts(contacts) {
-
-    if (contacts.length === 0) {
-        listeContacts.innerHTML = '<p class="empty-msg"> Aucun contacts dans votre liste. Ajoutez-en !</p>';
-        return;
-    }
     let html = "";
 
     contacts.forEach(contact => {
-
         html += `
             <div class="contact-card" data-id="${contact._id}">
                 <div class="contact-info">
@@ -113,21 +108,24 @@ async function afficherContacts(contacts) {
                     </div>
                 </div>
                 <div class="contact-actions">
-                    <button class="btn-edit" ✏️</button>
-                    <button class="btn-delete" 🗑️</button>
+                    <button class="btn-edit data-id="${contact._id}"> ✏️</button>
+                    <button class="btn-delete data-id="${contact._id}">" 🗑️</button>
                 </div>
             </div>
         `;
     });
     listeContacts.innerHTML = html;
 
-    btnModifier.addEventListener("click", () => {
-
+    listeContacts.querySelectorAll(".btn-edit").forEach(btn => {
+        btn.addEventListener("click", () => {
+            // TODO
+        });
     });
 
-    // Je suis pas sure de celui là...
-    btnAnnuler.addEventListener("click", () => {
-
+    listeContacts.querySelectorAll(".btn-delete").forEach(btn => {
+        btn.addEventListener("click", () => {
+            supprirmerContact();
+        });
     });
 }
 
@@ -148,8 +146,32 @@ async function afficherContacts(contacts) {
 formulaire.addEventListener("submit", (e) => {
     e.preventDefault();
 
-    if (!validerFormulaire()) { }
-    // TODO
+    if (!validerFormulaire()) return;
+
+    const nouveauContact = {
+        nom: champNom.value,
+        prenom: champPrenom.value,
+        telephone: champTelephone.value,
+        email: champEmail.value,
+        categorie: champCategorie.value,
+    };
+
+    try {
+        const res = await fetch(`${API_URL}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(nouveauContact)
+        });
+
+        if (!res.ok) throw new Error();
+        await chargerContacts();
+        
+        // TODO: Réinitialiser le formulaire
+        status.textContent = "Contact ajouté :D";
+
+    } catch {
+        status.textContent = "Une erreur s'est produite xI";
+    }
 });
 
 // ══════════════════════════════════════════════════════
@@ -299,8 +321,8 @@ champRecherche.addEventListener("input", () => {
     const saisie = champRecherche.value.toLowerCase();
     const filtre = contacts.filter(contact => {
         contact.nom.toLowerCase().includes(filtre) ||
-        contact.prenom.toLowerCase().includes(filtre) ||
-        contact.email.toLowerCase().includes(filtre)
+            contact.prenom.toLowerCase().includes(filtre) ||
+            contact.email.toLowerCase().includes(filtre)
     });
     afficherContacts(filtre);
 });
